@@ -1,0 +1,30 @@
+# Personal OS — Development Plan
+
+Build in phases. Build and test each phase before moving on. Don't jump to the AI assistant first: AI is only useful with reliable data.
+
+| Phase | Focus | Deliverable |
+|---|---|---|
+| 0 | Foundation: Next.js + TS, Tailwind + shadcn/ui, Supabase, auth, migrations, architecture | A working, authenticated application |
+| 1 | Interface and task management: navigation, Today, inbox, tasks, categories, priorities, subtasks, projects, recurrence | Capture and manage responsibilities |
+| 2 | **Daily planning engine** (most important): retrieval, available time, plan generation, ranking, fixed/flexible, manual editing, carry-forward, summaries | The app can prepare your day |
+| 3 | AI assistant: NL capture, categorization, breakdown, clarifying questions, recommendations, controlled actions, history | Talk to the app naturally |
+| 4 | Reminders and calendar: scheduling, overdue, follow-ups, calendar UI, Google Calendar OAuth, conflicts, free time | Actively prevents forgotten commitments |
+| 5 | Personal development: goals, milestones, habits, notes, references, search, weekly reflection | Complete personal management system |
+| 6 | Advanced intelligence: neglected-responsibility detection, feedback learning, personalization, proactive reminders | A more intelligent assistant |
+
+## MVP (first milestone)
+1. A functional Today dashboard.
+2. A universal inbox.
+3. A proper task management system.
+4. An AI-powered daily planning engine.
+5. Reminders and unfinished-task management.
+
+## Phase prompts
+The seven phase prompts from the original PRD (Initialize project, Build UI, Task system & inbox, Daily planning engine, Integrate AI, Reminders & calendar, Testing & refinement) are used one at a time, in order.
+
+## Status
+
+| Phase | Status |
+|---|---|
+| 0 — Foundation | Code complete: auth, schema/RLS migrations, app shell, unit tests, build. Pending: apply migrations to Supabase, run DB + e2e tests |
+| 1–6 | Not started |
