@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { requireUser } from "@/services/profile";
+import { countUnprocessedInbox } from "@/services/inbox";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { UserMenu } from "@/components/layout/user-menu";
@@ -22,6 +23,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         Skip to content
       </a>
       <AppSidebar
+        inboxBadge={
+          <Suspense fallback={null}>
+            <InboxCountBadge />
+          </Suspense>
+        }
         footer={
           <Suspense fallback={<UserMenuSkeleton />}>
             <CurrentUserMenu />
@@ -45,6 +51,17 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </div>
       <MobileNav />
     </div>
+  );
+}
+
+async function InboxCountBadge() {
+  await connection();
+  const count = await countUnprocessedInbox();
+  if (count === 0) return null;
+  return (
+    <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[11px] font-medium text-primary">
+      {count}
+    </span>
   );
 }
 

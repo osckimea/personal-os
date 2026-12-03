@@ -6,7 +6,13 @@ import { Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS, isActive } from "./nav-items";
 
-export function AppSidebar({ footer }: { footer?: React.ReactNode }) {
+export function AppSidebar({
+  footer,
+  inboxBadge,
+}: {
+  footer?: React.ReactNode;
+  inboxBadge?: React.ReactNode;
+}) {
   const pathname = usePathname();
 
   return (
@@ -35,7 +41,8 @@ export function AppSidebar({ footer }: { footer?: React.ReactNode }) {
                   )}
                 >
                   <item.icon className="size-4" aria-hidden />
-                  {item.label}
+                  <span className="flex-1">{item.label}</span>
+                  {item.href === "/inbox" ? inboxBadge : null}
                 </Link>
               </li>
             );

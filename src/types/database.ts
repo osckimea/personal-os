@@ -962,7 +962,42 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      complete_task_with_recurrence: {
+        Args: {
+          p_next_due_at?: string
+          p_next_scheduled_end?: string
+          p_next_scheduled_start?: string
+          p_task_id: string
+        }
+        Returns: string
+      }
+      convert_inbox_item_to_note: {
+        Args: {
+          p_category_id?: string
+          p_content?: string
+          p_inbox_item_id: string
+          p_note_type?: string
+          p_title?: string
+        }
+        Returns: string
+      }
+      convert_inbox_item_to_task: {
+        Args: {
+          p_category_id?: string
+          p_description?: string
+          p_due_at?: string
+          p_estimated_minutes?: number
+          p_inbox_item_id: string
+          p_priority?: string
+          p_project_id?: string
+          p_recurrence_rule?: Json
+          p_scheduled_end?: string
+          p_scheduled_start?: string
+          p_scheduling_type?: string
+          p_title: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never

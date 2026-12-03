@@ -27,4 +27,5 @@ The seven phase prompts from the original PRD (Initialize project, Build UI, Tas
 | Phase | Status |
 |---|---|
 | 0 — Foundation | Done: auth, schema/RLS migrations pushed, live types generated, app shell, unit + RLS + Playwright desktop/mobile tests and production build all passing |
-| 1–6 | Not started |
+| 1 — Interface & task management | Done: Universal Inbox (capture, classify, atomic convert to task/note), Tasks/Subtasks/Projects/Categories CRUD, deferral, recurring tasks, live Today dashboard, 30 unit + 17 DB/RLS + 10 E2E tests passing |
+| 2–6 | Not started |
