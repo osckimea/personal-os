@@ -28,4 +28,5 @@ The seven phase prompts from the original PRD (Initialize project, Build UI, Tas
 |---|---|
 | 0 — Foundation | Done: auth, schema/RLS migrations pushed, live types generated, app shell, unit + RLS + Playwright desktop/mobile tests and production build all passing |
 | 1 — Interface & task management | Done: Universal Inbox (capture, classify, atomic convert to task/note), Tasks/Subtasks/Projects/Categories CRUD, deferral, recurring tasks, live Today dashboard, 30 unit + 17 DB/RLS + 10 E2E tests passing |
-| 2–6 | Not started |
+| 2 — Daily planning engine | Done: pure deterministic planning engine (fixed/flexible slots, conflict detection, multi-factor ranking, buffer cap), atomic versioned plan RPC protecting user edits, interactive Today plan + unfinished carry-forward, Settings preferences, 36 unit + 18 DB/RLS + 12 E2E tests passing |
+| 3–6 | Not started |

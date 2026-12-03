@@ -998,6 +998,15 @@ export type Database = {
         }
         Returns: string
       }
+      save_generated_daily_plan: {
+        Args: {
+          p_force?: boolean
+          p_items?: Json
+          p_plan_date: string
+          p_summary: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never

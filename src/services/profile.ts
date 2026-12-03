@@ -3,11 +3,14 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
+import type { Json } from "@/types/database";
+
 export type CurrentUser = {
   id: string;
   email: string | null;
   displayName: string | null;
   timezone: string;
+  preferences: Json;
 };
 
 /**
@@ -22,7 +25,7 @@ export const requireUser = cache(async (): Promise<CurrentUser> => {
 
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("display_name, timezone")
+    .select("display_name, timezone, preferences")
     .eq("id", claims.sub)
     .maybeSingle();
 
@@ -33,5 +36,6 @@ export const requireUser = cache(async (): Promise<CurrentUser> => {
     email: typeof claims.email === "string" ? claims.email : null,
     displayName: profile?.display_name ?? null,
     timezone: profile?.timezone ?? "UTC",
+    preferences: profile?.preferences ?? {},
   };
 });
