@@ -15,7 +15,9 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-xl">Welcome back</CardTitle>
+        <CardTitle className="text-xl">
+          <h1>Welcome back</h1>
+        </CardTitle>
         <CardDescription>Sign in to see your day.</CardDescription>
       </CardHeader>
       <form action={action} noValidate>

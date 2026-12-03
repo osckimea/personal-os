@@ -26,5 +26,5 @@ The seven phase prompts from the original PRD (Initialize project, Build UI, Tas
 
 | Phase | Status |
 |---|---|
-| 0 — Foundation | Code complete: auth, schema/RLS migrations, app shell, unit tests, build. Pending: apply migrations to Supabase, run DB + e2e tests |
+| 0 — Foundation | Done: auth, schema/RLS migrations pushed, live types generated, app shell, unit + RLS + Playwright desktop/mobile tests and production build all passing |
 | 1–6 | Not started |

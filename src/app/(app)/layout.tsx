@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { requireUser } from "@/services/profile";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { MobileNav } from "@/components/layout/mobile-nav";
@@ -48,6 +49,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 }
 
 async function CurrentUserMenu({ compact }: { compact?: boolean }) {
+  await connection();
   const user = await requireUser();
   return <UserMenu displayName={user.displayName} email={user.email} compact={compact} />;
 }

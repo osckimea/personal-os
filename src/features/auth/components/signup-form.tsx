@@ -23,7 +23,9 @@ export function SignupForm() {
       <Card>
         <CardHeader className="items-center text-center">
           <MailCheck className="mb-2 size-10 text-primary" aria-hidden />
-          <CardTitle className="text-xl">Check your email</CardTitle>
+          <CardTitle className="text-xl">
+            <h1>Check your email</h1>
+          </CardTitle>
           <CardDescription>{state.message}</CardDescription>
         </CardHeader>
         <CardFooter className="justify-center">
@@ -38,7 +40,9 @@ export function SignupForm() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-xl">Create your Personal OS</CardTitle>
+        <CardTitle className="text-xl">
+          <h1>Create your Personal OS</h1>
+        </CardTitle>
         <CardDescription>Takes less than a minute.</CardDescription>
       </CardHeader>
       <form action={action} noValidate>

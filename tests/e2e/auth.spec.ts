@@ -46,7 +46,7 @@ test("wrong password shows a generic error", async ({ page }) => {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("definitely-wrong");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("alert")).toContainText("Incorrect email or password");
+  await expect(page.locator("form").getByRole("alert")).toContainText("Incorrect email or password");
 });
 
 test("sign in, navigate, sign out", async ({ page }) => {

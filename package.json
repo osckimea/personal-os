@@ -12,8 +12,8 @@
     "test:db": "vitest run --project db",
     "test:e2e": "playwright test",
     "db:link": "supabase link",
-    "db:push": "supabase db push",
-    "db:types": "supabase gen types typescript --linked --schema public > src/types/database.ts",
+    "db:push": "supabase db push --remote",
+    "db:types": "supabase gen types typescript --remote --schema public > src/types/database.ts",
     "check": "npm run lint && npm run typecheck && npm test"
   },
   "dependencies": {
