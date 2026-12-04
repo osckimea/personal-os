@@ -43,6 +43,8 @@ import {
   togglePlanItemPriorityAction,
 } from "../actions";
 import { deferTaskAction, toggleTaskCompleteAction } from "@/features/tasks/actions";
+import { generateDailyBriefingAction } from "@/features/assistant/actions";
+import type { DailyBriefing } from "@/lib/ai/schemas";
 
 function formatTimeRange(startIso: string | null, endIso: string | null, timeZone: string): string | null {
   if (!startIso) return null;
@@ -68,8 +70,22 @@ function formatHoursMinutes(minutes: number): string {
 export function DailyPlanPanel({ view }: { view: DailyPlanView }) {
   const [confirmRegenOpen, setConfirmRegenOpen] = useState(false);
   const [showPool, setShowPool] = useState(false);
+  const [briefing, setBriefing] = useState<DailyBriefing | null>(null);
   const [pendingKey, setPendingKey] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+
+  function handleBriefing() {
+    setPendingKey("briefing");
+    startTransition(async () => {
+      const res = await generateDailyBriefingAction();
+      setPendingKey(null);
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      if (res.data) setBriefing(res.data);
+    });
+  }
 
   const { plan, items, conflicts, unscheduledTasks, unfinishedFromPrior, timezone } = view;
   const openBufferMinutes = Math.max(0, view.totalWorkMinutes - view.scheduledMinutes);
@@ -205,6 +221,19 @@ export function DailyPlanPanel({ view }: { view: DailyPlanView }) {
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 size="sm"
+                variant="secondary"
+                disabled={pending}
+                onClick={handleBriefing}
+              >
+                {pendingKey === "briefing" ? (
+                  <Loader2 className="animate-spin" aria-hidden />
+                ) : (
+                  <Sparkles className="size-3.5" aria-hidden />
+                )}
+                AI Briefing
+              </Button>
+              <Button
+                size="sm"
                 variant="outline"
                 disabled={pending}
                 onClick={() => handleGenerate(false)}
@@ -254,6 +283,34 @@ export function DailyPlanPanel({ view }: { view: DailyPlanView }) {
         </CardHeader>
 
         <CardContent className="grid gap-4">
+          {briefing ? (
+            <div className="grid gap-2 rounded-lg border bg-muted/30 p-3 text-sm">
+              <div className="flex items-center justify-between gap-2">
+                <Badge variant="secondary" className="gap-1 text-[10px]">
+                  <Sparkles className="size-3" aria-hidden />
+                  AI Daily Briefing
+                </Badge>
+                <button
+                  type="button"
+                  onClick={() => setBriefing(null)}
+                  className="text-xs text-muted-foreground hover:text-foreground"
+                >
+                  Dismiss
+                </button>
+              </div>
+              <p className="text-sm leading-relaxed">{briefing.summary}</p>
+              {briefing.recommendations.length > 0 ? (
+                <ul className="grid gap-1 border-t pt-2 text-xs text-muted-foreground">
+                  {briefing.recommendations.map((r, i) => (
+                    <li key={i}>
+                      <span className="font-medium text-foreground">{r.title}:</span> {r.reason}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
+
           {conflicts.length > 0 ? (
             <div
               role="alert"

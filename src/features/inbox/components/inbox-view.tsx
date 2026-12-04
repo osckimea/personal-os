@@ -7,8 +7,11 @@ import {
   ArrowRight,
   CheckCircle2,
   FileText,
+  HelpCircle,
   Inbox as InboxIcon,
   Lightbulb,
+  Loader2,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -18,10 +21,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/page";
 import { formatShortDue } from "@/lib/dates";
+import { inboxAnalysisSchema, type InboxAnalysis, type InboxSuggestion } from "@/lib/ai/schemas";
 import type { InboxItemRow } from "@/services/inbox";
 import type { CategoryRow } from "@/services/categories";
 import type { ProjectWithStats } from "@/services/projects";
 import { TaskFormDialog } from "@/features/tasks/components/task-form-dialog";
+import { analyzeInboxItemAction } from "@/features/assistant/actions";
 import {
   archiveInboxAction,
   classifyInboxAction,
@@ -48,9 +53,21 @@ const TYPE_LABELS: Record<string, string> = {
   multiple: "Multiple",
 };
 
+function parseSavedAnalysis(raw: unknown): InboxAnalysis | null {
+  if (!raw || typeof raw !== "object") return null;
+  const parsed = inboxAnalysisSchema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
+}
+
+type ConvertingState = {
+  id: string;
+  content: string;
+  suggestion?: InboxSuggestion;
+};
+
 export function InboxView({ items, categories, projects, timezone }: Props) {
-  const [convertingItem, setConvertingItem] = useState<InboxItemRow | null>(null);
-  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [converting, setConverting] = useState<ConvertingState | null>(null);
+  const [pendingKey, setPendingKey] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
   const unprocessed = items.filter((i) =>
@@ -59,47 +76,64 @@ export function InboxView({ items, categories, projects, timezone }: Props) {
   const history = items.filter((i) => ["processed", "archived"].includes(i.status));
 
   function handleClassify(id: string, itemType: InboxItemType) {
-    setPendingId(id);
+    setPendingKey(id);
     startTransition(async () => {
       const res = await classifyInboxAction(id, itemType);
-      setPendingId(null);
+      setPendingKey(null);
       if (!res.ok) toast.error(res.error);
     });
   }
 
-  function handleSaveNote(item: InboxItemRow, noteType: "note" | "idea") {
-    setPendingId(item.id);
+  function handleAnalyze(id: string) {
+    setPendingKey(`ai-${id}`);
+    startTransition(async () => {
+      const res = await analyzeInboxItemAction(id);
+      setPendingKey(null);
+      if (!res.ok) toast.error(res.error);
+      else if (res.message) toast.success(res.message);
+    });
+  }
+
+  function handleSaveNote(item: InboxItemRow, noteType: "note" | "idea", title?: string) {
+    setPendingKey(item.id);
     startTransition(async () => {
       const res = await convertInboxToNoteAction({
         inboxItemId: item.id,
+        title: title ?? null,
         content: item.content,
         noteType,
       });
-      setPendingId(null);
+      setPendingKey(null);
       if (!res.ok) toast.error(res.error);
       else if (res.message) toast.success(res.message);
     });
   }
 
   function handleArchive(id: string) {
-    setPendingId(id);
+    setPendingKey(id);
     startTransition(async () => {
       const res = await archiveInboxAction(id);
-      setPendingId(null);
+      setPendingKey(null);
       if (!res.ok) toast.error(res.error);
       else if (res.message) toast.success(res.message);
     });
   }
 
   function handleDelete(id: string) {
-    setPendingId(id);
+    setPendingKey(id);
     startTransition(async () => {
       const res = await deleteInboxAction(id);
-      setPendingId(null);
+      setPendingKey(null);
       if (!res.ok) toast.error(res.error);
       else if (res.message) toast.success(res.message);
     });
   }
+
+  const matchedCategoryId = converting?.suggestion?.categoryHint
+    ? categories.find(
+        (c) => c.name.toLowerCase() === converting.suggestion!.categoryHint!.toLowerCase(),
+      )?.id ?? null
+    : null;
 
   return (
     <div className="grid gap-6">
@@ -107,12 +141,8 @@ export function InboxView({ items, categories, projects, timezone }: Props) {
 
       <Tabs defaultValue="unprocessed">
         <TabsList>
-          <TabsTrigger value="unprocessed">
-            Unprocessed ({unprocessed.length})
-          </TabsTrigger>
-          <TabsTrigger value="history">
-            Processed &amp; Archived ({history.length})
-          </TabsTrigger>
+          <TabsTrigger value="unprocessed">Unprocessed ({unprocessed.length})</TabsTrigger>
+          <TabsTrigger value="history">Processed &amp; Archived ({history.length})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="unprocessed" className="mt-4">
@@ -125,7 +155,10 @@ export function InboxView({ items, categories, projects, timezone }: Props) {
           ) : (
             <div className="grid gap-3">
               {unprocessed.map((item) => {
-                const busy = pendingId === item.id;
+                const busy = pendingKey === item.id || pendingKey === `ai-${item.id}`;
+                const analyzing = pendingKey === `ai-${item.id}`;
+                const analysis = parseSavedAnalysis(item.ai_metadata);
+
                 return (
                   <Card key={item.id} className="py-4">
                     <CardContent className="grid gap-3">
@@ -136,10 +169,76 @@ export function InboxView({ items, categories, projects, timezone }: Props) {
                         </span>
                       </div>
 
+                      {analysis ? (
+                        <div className="grid gap-2.5 rounded-lg border bg-muted/30 p-3 text-xs">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge variant="secondary" className="gap-1 text-[10px]">
+                              <Sparkles className="size-3" aria-hidden />
+                              AI suggestion · {Math.round(analysis.confidence * 100)}%
+                            </Badge>
+                            <span className="text-muted-foreground">{analysis.summary}</span>
+                          </div>
+
+                          {analysis.clarifyingQuestions.length > 0 ? (
+                            <div className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-amber-800 dark:text-amber-300">
+                              <HelpCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                              <div className="grid gap-0.5">
+                                {analysis.clarifyingQuestions.map((q, idx) => (
+                                  <p key={idx}>{q}</p>
+                                ))}
+                              </div>
+                            </div>
+                          ) : null}
+
+                          <ul className="grid gap-1.5">
+                            {analysis.suggestions.map((s, idx) => (
+                              <li
+                                key={idx}
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-background px-2.5 py-2"
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <Badge variant="outline" className="text-[10px] capitalize">
+                                      {s.itemType}
+                                    </Badge>
+                                    <span className="font-medium text-foreground">{s.title}</span>
+                                  </div>
+                                  {s.missingDetails ? (
+                                    <p className="mt-0.5 text-[11px] text-amber-700 dark:text-amber-400">
+                                      Needs detail: {s.missingDetails}
+                                    </p>
+                                  ) : null}
+                                </div>
+                                {s.itemType === "idea" || s.itemType === "note" ? (
+                                  <Button
+                                    size="xs"
+                                    variant="outline"
+                                    disabled={busy}
+                                    onClick={() => handleSaveNote(item, s.itemType === "idea" ? "idea" : "note", s.title)}
+                                  >
+                                    Save {s.itemType}
+                                  </Button>
+                                ) : (
+                                  <Button
+                                    size="xs"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      setConverting({ id: item.id, content: item.content, suggestion: s })
+                                    }
+                                  >
+                                    Review &amp; save
+                                  </Button>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : null}
+
                       <div className="flex flex-wrap items-center gap-2 border-t pt-3">
                         <select
                           aria-label={`Classify "${item.content.slice(0, 30)}"`}
-                          value={item.item_type}
+                          value={INBOX_ITEM_TYPES.includes(item.item_type as InboxItemType) ? item.item_type : "unclassified"}
                           disabled={busy}
                           onChange={(e) => handleClassify(item.id, e.target.value as InboxItemType)}
                           className="h-8 rounded-md border border-input bg-transparent px-2 text-xs shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-input/30"
@@ -153,8 +252,22 @@ export function InboxView({ items, categories, projects, timezone }: Props) {
 
                         <Button
                           size="xs"
+                          variant="secondary"
                           disabled={busy}
-                          onClick={() => setConvertingItem(item)}
+                          onClick={() => handleAnalyze(item.id)}
+                        >
+                          {analyzing ? (
+                            <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                          ) : (
+                            <Sparkles className="size-3.5" aria-hidden />
+                          )}
+                          Analyze with AI
+                        </Button>
+
+                        <Button
+                          size="xs"
+                          disabled={busy}
+                          onClick={() => setConverting({ id: item.id, content: item.content })}
                         >
                           <ArrowRight className="size-3.5" aria-hidden />
                           Convert to task
@@ -243,16 +356,25 @@ export function InboxView({ items, categories, projects, timezone }: Props) {
         </TabsContent>
       </Tabs>
 
-      {convertingItem ? (
+      {converting ? (
         <TaskFormDialog
-          key={convertingItem.id}
-          open={Boolean(convertingItem)}
+          key={`${converting.id}-${converting.suggestion?.title ?? "raw"}`}
+          open={Boolean(converting)}
           onOpenChange={(open) => {
-            if (!open) setConvertingItem(null);
+            if (!open) setConverting(null);
           }}
           categories={categories}
           projects={projects}
-          inboxItem={{ id: convertingItem.id, content: convertingItem.content }}
+          inboxItem={{
+            id: converting.id,
+            content: converting.content,
+            suggestedTitle: converting.suggestion?.title,
+            suggestedDescription: converting.suggestion?.description,
+            suggestedPriority: converting.suggestion?.priority,
+            suggestedDueAt: converting.suggestion?.dueAt,
+            suggestedMinutes: converting.suggestion?.estimatedMinutes,
+            suggestedCategoryId: matchedCategoryId,
+          }}
         />
       ) : null}
     </div>

@@ -29,4 +29,5 @@ The seven phase prompts from the original PRD (Initialize project, Build UI, Tas
 | 0 — Foundation | Done: auth, schema/RLS migrations pushed, live types generated, app shell, unit + RLS + Playwright desktop/mobile tests and production build all passing |
 | 1 — Interface & task management | Done: Universal Inbox (capture, classify, atomic convert to task/note), Tasks/Subtasks/Projects/Categories CRUD, deferral, recurring tasks, live Today dashboard, 30 unit + 17 DB/RLS + 10 E2E tests passing |
 | 2 — Daily planning engine | Done: pure deterministic planning engine (fixed/flexible slots, conflict detection, multi-factor ranking, buffer cap), atomic versioned plan RPC protecting user edits, interactive Today plan + unfinished carry-forward, Settings preferences, 36 unit + 18 DB/RLS + 12 E2E tests passing |
-| 3–6 | Not started |
+| 3 — AI assistant | Done: server-side `@google/genai` (`gemini-3.8-flash`) behind replaceable `AIProvider`, Zod-validated structured outputs, Inbox AI categorization + clarifying questions, Task AI breakdown, Today AI briefing, global AI Assistant drawer with persistent `ai_messages` history and approval-gated controlled actions, 42 unit + 19 DB/RLS + 14 E2E tests passing |
+| 4–6 | Not started |

@@ -42,7 +42,16 @@ type Props = {
   /** Existing task when editing. */
   task?: TaskRow | null;
   /** When converting an inbox item to a task. */
-  inboxItem?: { id: string; content: string } | null;
+  inboxItem?: {
+    id: string;
+    content: string;
+    suggestedTitle?: string;
+    suggestedDescription?: string | null;
+    suggestedPriority?: TaskPriority;
+    suggestedDueAt?: string | null;
+    suggestedMinutes?: number | null;
+    suggestedCategoryId?: string | null;
+  } | null;
   /** Default project when adding from a project view. */
   defaultProjectId?: string | null;
   onSuccess?: () => void;
@@ -62,18 +71,28 @@ export function TaskFormDialog({
   onSuccess,
 }: Props) {
   const existingRule = parseRecurrenceRule(task?.recurrence_rule);
-  const [title, setTitle] = useState(task?.title ?? inboxItem?.content.slice(0, 200) ?? "");
+  const [title, setTitle] = useState(
+    task?.title ?? inboxItem?.suggestedTitle ?? inboxItem?.content.slice(0, 200) ?? "",
+  );
   const [description, setDescription] = useState(
-    task?.description ?? (inboxItem && inboxItem.content.length > 200 ? inboxItem.content : ""),
+    task?.description ??
+      inboxItem?.suggestedDescription ??
+      (inboxItem && inboxItem.content.length > 200 ? inboxItem.content : ""),
   );
   const [priority, setPriority] = useState<TaskPriority>(
-    (task?.priority as TaskPriority) ?? "normal",
+    (task?.priority as TaskPriority) ?? inboxItem?.suggestedPriority ?? "normal",
   );
-  const [categoryId, setCategoryId] = useState(task?.category_id ?? "");
+  const [categoryId, setCategoryId] = useState(
+    task?.category_id ?? inboxItem?.suggestedCategoryId ?? "",
+  );
   const [projectId, setProjectId] = useState(task?.project_id ?? defaultProjectId ?? "");
-  const [dueAt, setDueAt] = useState(toDatetimeLocalValue(task?.due_at));
+  const [dueAt, setDueAt] = useState(toDatetimeLocalValue(task?.due_at ?? inboxItem?.suggestedDueAt));
   const [estimatedMinutes, setEstimatedMinutes] = useState(
-    task?.estimated_minutes ? String(task.estimated_minutes) : "",
+    task?.estimated_minutes
+      ? String(task.estimated_minutes)
+      : inboxItem?.suggestedMinutes
+        ? String(inboxItem.suggestedMinutes)
+        : "",
   );
   const [schedulingType, setSchedulingType] = useState<SchedulingType>(
     (task?.scheduling_type as SchedulingType) ?? "flexible",

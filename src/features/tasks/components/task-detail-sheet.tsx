@@ -10,6 +10,7 @@ import {
   Pencil,
   Plus,
   Repeat,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -38,6 +39,7 @@ import {
   restoreTaskAction,
   toggleTaskCompleteAction,
 } from "../actions";
+import { breakdownTaskAction, saveAISubtasksAction } from "@/features/assistant/actions";
 
 type Props = {
   task: TaskWithSubtasks | null;
@@ -59,9 +61,39 @@ export function TaskDetailSheet({
   onEdit,
 }: Props) {
   const [subtaskTitle, setSubtaskTitle] = useState("");
+  const [aiDrafts, setAiDrafts] = useState<Array<{ title: string; estimatedMinutes?: number | null; selected: boolean }>>([]);
+  const [breakingDown, setBreakingDown] = useState(false);
   const [pending, startTransition] = useTransition();
 
   if (!task) return null;
+
+  function handleAIBreakdown() {
+    if (!task) return;
+    setBreakingDown(true);
+    startTransition(async () => {
+      const res = await breakdownTaskAction(task.id);
+      setBreakingDown(false);
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      setAiDrafts((res.data?.subtasks ?? []).map((s) => ({ ...s, selected: true })));
+    });
+  }
+
+  function handleSaveAIDrafts() {
+    if (!task) return;
+    const chosen = aiDrafts.filter((d) => d.selected);
+    startTransition(async () => {
+      const res = await saveAISubtasksAction(task.id, chosen);
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      setAiDrafts([]);
+      if (res.message) toast.success(res.message);
+    });
+  }
 
   const category = categories.find((c) => c.id === task.category_id);
   const project = projects.find((p) => p.id === task.project_id);
@@ -216,11 +248,64 @@ export function TaskDetailSheet({
           <Separator />
 
           <section aria-labelledby="subtasks-heading" className="grid gap-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <h3 id="subtasks-heading" className="text-sm font-medium">
                 Subtasks ({task.subtasks.filter((s) => s.status === "completed").length}/{task.subtasks.length})
               </h3>
+              <Button
+                size="xs"
+                variant="secondary"
+                disabled={pending || breakingDown}
+                onClick={handleAIBreakdown}
+              >
+                {breakingDown ? (
+                  <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                ) : (
+                  <Sparkles className="size-3.5" aria-hidden />
+                )}
+                Break down with AI
+              </Button>
             </div>
+
+            {aiDrafts.length > 0 ? (
+              <div className="grid gap-2 rounded-lg border bg-muted/30 p-3">
+                <div className="flex items-center justify-between text-xs">
+                  <Badge variant="secondary" className="gap-1 text-[10px]">
+                    <Sparkles className="size-3" aria-hidden />
+                    AI suggested subtasks
+                  </Badge>
+                  <button
+                    type="button"
+                    className="text-muted-foreground hover:text-foreground"
+                    onClick={() => setAiDrafts([])}
+                  >
+                    Dismiss
+                  </button>
+                </div>
+                <ul className="grid gap-1.5">
+                  {aiDrafts.map((d, idx) => (
+                    <li key={idx} className="flex items-center gap-2 text-xs">
+                      <Checkbox
+                        checked={d.selected}
+                        aria-label={`Select subtask ${d.title}`}
+                        onCheckedChange={(checked) =>
+                          setAiDrafts((prev) =>
+                            prev.map((item, i) => (i === idx ? { ...item, selected: Boolean(checked) } : item)),
+                          )
+                        }
+                      />
+                      <span className="flex-1">{d.title}</span>
+                      {d.estimatedMinutes ? (
+                        <span className="text-muted-foreground">{d.estimatedMinutes}m</span>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+                <Button size="xs" disabled={pending || aiDrafts.every((d) => !d.selected)} onClick={handleSaveAIDrafts}>
+                  Add selected subtasks
+                </Button>
+              </div>
+            ) : null}
 
             {task.subtasks.length > 0 ? (
               <ul className="grid gap-1.5">

@@ -2,10 +2,13 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { requireUser } from "@/services/profile";
 import { countUnprocessedInbox } from "@/services/inbox";
+import { listAIMessages } from "@/services/ai";
+import { isAIConfigured } from "@/lib/ai";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { UserMenu } from "@/components/layout/user-menu";
 import { CommandMenu } from "@/components/layout/command-menu";
+import { AssistantDrawer } from "@/features/assistant/components/assistant-drawer";
 
 /**
  * The app chrome (nav, header) is static and prerenders instantly.
@@ -39,10 +42,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <div className="flex-1 md:flex-none">
             <CommandMenu />
           </div>
-          <div className="ml-auto md:hidden">
-            <Suspense fallback={<UserMenuSkeleton compact />}>
-              <CurrentUserMenu compact />
+          <div className="ml-auto flex items-center gap-2">
+            <Suspense fallback={null}>
+              <GlobalAssistant />
             </Suspense>
+            <div className="md:hidden">
+              <Suspense fallback={<UserMenuSkeleton compact />}>
+                <CurrentUserMenu compact />
+              </Suspense>
+            </div>
           </div>
         </header>
         <main id="main" className="flex-1 px-4 pb-24 pt-6 md:px-8 md:pb-10">
@@ -52,6 +60,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <MobileNav />
     </div>
   );
+}
+
+async function GlobalAssistant() {
+  await connection();
+  const messages = await listAIMessages(30);
+  return <AssistantDrawer initialMessages={messages} configured={isAIConfigured()} />;
 }
 
 async function InboxCountBadge() {

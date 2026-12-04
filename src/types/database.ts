@@ -14,6 +14,37 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_messages: {
+        Row: {
+          action_status: string
+          content: string
+          created_at: string
+          id: string
+          proposed_actions: NonNullable<Json>
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action_status?: string
+          content: string
+          created_at?: string
+          id?: string
+          proposed_actions?: NonNullable<Json>
+          role: string
+          user_id: string
+        }
+        Update: {
+          action_status?: string
+          content?: string
+          created_at?: string
+          id?: string
+          proposed_actions?: NonNullable<Json>
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       categories: {
         Row: {
           color: string | null

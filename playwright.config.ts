@@ -4,6 +4,7 @@ export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: false,
   retries: 0,
+  expect: { timeout: 10_000 },
   reporter: "list",
   use: {
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
@@ -18,7 +19,10 @@ export default defineConfig({
     : {
         command: "npm run dev",
         url: "http://localhost:3000/login",
-        reuseExistingServer: true,
+        reuseExistingServer: !process.env.CI,
         timeout: 120_000,
+        env: {
+          AI_PROVIDER: "mock",
+        },
       },
 });
