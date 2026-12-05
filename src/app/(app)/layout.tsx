@@ -3,12 +3,14 @@ import { connection } from "next/server";
 import { requireUser } from "@/services/profile";
 import { countUnprocessedInbox } from "@/services/inbox";
 import { listAIMessages } from "@/services/ai";
+import { listReminders } from "@/services/reminders";
 import { isAIConfigured } from "@/lib/ai";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { UserMenu } from "@/components/layout/user-menu";
 import { CommandMenu } from "@/components/layout/command-menu";
 import { AssistantDrawer } from "@/features/assistant/components/assistant-drawer";
+import { RemindersPopover } from "@/features/reminders/components/reminders-popover";
 
 /**
  * The app chrome (nav, header) is static and prerenders instantly.
@@ -44,6 +46,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
           <div className="ml-auto flex items-center gap-2">
             <Suspense fallback={null}>
+              <HeaderReminders />
+            </Suspense>
+            <Suspense fallback={null}>
               <GlobalAssistant />
             </Suspense>
             <div className="md:hidden">
@@ -60,6 +65,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <MobileNav />
     </div>
   );
+}
+
+async function HeaderReminders() {
+  await connection();
+  const [user, reminders] = await Promise.all([requireUser(), listReminders()]);
+  return <RemindersPopover reminders={reminders} timezone={user.timezone} />;
 }
 
 async function GlobalAssistant() {

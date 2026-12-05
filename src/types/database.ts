@@ -522,6 +522,48 @@ export type Database = {
         }
         Relationships: []
       }
+      integration_secrets: {
+        Row: {
+          access_token: string
+          created_at: string
+          expires_at: string | null
+          id: string
+          integration_id: string
+          refresh_token: string | null
+          scope: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_token: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          integration_id: string
+          refresh_token?: string | null
+          scope?: string | null
+          updated_at?: string
+        }
+        Update: {
+          access_token?: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          integration_id?: string
+          refresh_token?: string | null
+          scope?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "integration_secrets_integration_id_fkey"
+            columns: ["integration_id"]
+            isOneToOne: true
+            referencedRelation: "integrations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       integrations: {
         Row: {
           created_at: string
@@ -993,6 +1035,28 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_due_reminders: {
+        Args: { p_limit?: number }
+        Returns: {
+          created_at: string
+          event_id: string | null
+          id: string
+          remind_at: string
+          reminder_type: string
+          sent_at: string | null
+          status: string
+          task_id: string | null
+          title: string
+          updated_at: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "reminders"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       complete_task_with_recurrence: {
         Args: {
           p_next_due_at?: string
@@ -1028,6 +1092,10 @@ export type Database = {
           p_title: string
         }
         Returns: string
+      }
+      enqueue_overdue_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       save_generated_daily_plan: {
         Args: {
