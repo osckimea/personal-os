@@ -109,6 +109,29 @@ export const proposedActionSchema = z.discriminatedUnion("type", [
     content: z.string().trim().min(1).max(100000),
     noteType: z.enum(["note", "idea", "reference"]).default("note"),
   }),
+  z.object({
+    type: z.literal("create_reminder"),
+    label: z.string().trim().min(1).max(200),
+    title: z.string().trim().min(1).max(500),
+    remindAt: z.string().min(1),
+    reminderType: z.enum(["deadline", "follow_up", "custom"]).default("follow_up"),
+    taskId: z.uuid().nullable().optional(),
+  }),
+  z.object({
+    type: z.literal("create_goal"),
+    label: z.string().trim().min(1).max(200),
+    title: z.string().trim().min(1).max(500),
+    description: z.string().trim().max(5000).nullable().optional(),
+    targetDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+  }),
+  z.object({
+    type: z.literal("create_event"),
+    label: z.string().trim().min(1).max(200),
+    title: z.string().trim().min(1).max(500),
+    startAt: z.string().min(1),
+    endAt: z.string().min(1),
+    location: z.string().trim().max(500).nullable().optional(),
+  }),
 ]);
 
 export type ProposedAction = z.infer<typeof proposedActionSchema>;

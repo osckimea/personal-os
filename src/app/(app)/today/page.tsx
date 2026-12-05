@@ -8,11 +8,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { QuickCaptureBar } from "@/features/inbox/components/quick-capture-bar";
 import { TodayTaskList } from "@/features/dashboard/components/today-task-list";
+import { ProactiveInsightsCard } from "@/features/dashboard/components/proactive-insights-card";
 import { DailyPlanPanel } from "@/features/planning/components/daily-plan-panel";
 import { requireUser } from "@/services/profile";
 import { listTasks } from "@/services/tasks";
-import { countUnprocessedInbox } from "@/services/inbox";
+import { listInboxItems } from "@/services/inbox";
+import { listGoals } from "@/services/goals";
+import { listHabits } from "@/services/habits";
 import { getDailyPlanView } from "@/services/planning";
+import { detectNeglectedResponsibilities } from "@/lib/planning/insights";
 import { formatLongDate, greetingFor, localDateKey } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Today" };
@@ -29,10 +33,12 @@ export default function TodayPage() {
 
 async function TodayContent() {
   await connection();
-  const [user, allTasks, inboxCount, planView] = await Promise.all([
+  const [user, allTasks, inboxItems, goals, habits, planView] = await Promise.all([
     requireUser(),
     listTasks(),
-    countUnprocessedInbox(),
+    listInboxItems("unprocessed"),
+    listGoals(),
+    listHabits(),
     getDailyPlanView(),
   ]);
 
@@ -40,6 +46,7 @@ async function TodayContent() {
   const nowIso = now.toISOString();
   const todayKey = localDateKey(now, user.timezone);
   const firstName = user.displayName?.split(" ")[0];
+  const inboxCount = inboxItems.length;
 
   const activeTasks = allTasks.filter((t) =>
     ["inbox", "pending", "in_progress", "waiting"].includes(t.status),
@@ -49,6 +56,15 @@ async function TodayContent() {
     if (!t.due_at) return false;
     const due = new Date(t.due_at);
     return due.getTime() < now.getTime() || localDateKey(due, user.timezone) === todayKey;
+  });
+
+  const insights = detectNeglectedResponsibilities({
+    now,
+    todayKey,
+    tasks: allTasks,
+    inboxItems,
+    goals,
+    habits,
   });
 
   return (
@@ -76,6 +92,8 @@ async function TodayContent() {
       </section>
 
       <DailyPlanPanel view={planView} />
+
+      <ProactiveInsightsCard insights={insights} />
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2">

@@ -4,6 +4,9 @@ import { requireUser } from "@/services/profile";
 import { listCategories } from "@/services/categories";
 import { captureInboxItem } from "@/services/inbox";
 import { completeTask, createTask, deferTask, listTasks, updateTask } from "@/services/tasks";
+import { createReminder } from "@/services/reminders";
+import { createGoal, listGoals } from "@/services/goals";
+import { createEvent } from "@/services/events";
 import { getDailyPlanView } from "@/services/planning";
 import { getAIProvider } from "@/lib/ai";
 import {
@@ -197,9 +200,10 @@ export async function sendAssistantMessage(userMessage: string): Promise<AIMessa
   if (uErr) throw new Error(`Failed to save message: ${uErr.message}`);
 
   // Gather bounded, read-only user context
-  const [tasks, categories, recent] = await Promise.all([
+  const [tasks, categories, goals, recent] = await Promise.all([
     listTasks(),
     listCategories(),
+    listGoals(),
     listAIMessages(10),
   ]);
 
@@ -210,8 +214,14 @@ export async function sendAssistantMessage(userMessage: string): Promise<AIMessa
   const taskContext = activeTasks
     .map(
       (t) =>
-        `id=${t.id} | title="${t.title}" | priority=${t.priority} | status=${t.status} | due=${t.due_at ?? "none"}`,
+        `id=${t.id} | title="${t.title}" | priority=${t.priority} | status=${t.status} | deferred=${t.defer_count} | due=${t.due_at ?? "none"}`,
     )
+    .join("\n");
+
+  const goalContext = goals
+    .filter((g) => g.status === "active")
+    .slice(0, 10)
+    .map((g) => `title="${g.title}" | target=${g.target_date ?? "none"}`)
     .join("\n");
 
   const historyContext = recent
@@ -224,14 +234,15 @@ export async function sendAssistantMessage(userMessage: string): Promise<AIMessa
     task: "assistant_turn",
     schema: assistantTurnSchema,
     system:
-      "You are the Personal OS AI Assistant. Help the user manage tasks, priorities, and inbox items calmly and accurately. " +
-      "You CANNOT modify the database directly; instead, propose controlled actions in `proposedActions` (from the allowed types: create_task, reschedule_task, complete_task, defer_task, capture_inbox, create_note) that the user will explicitly approve. " +
+      "You are the Personal OS AI Assistant. Help the user manage tasks, priorities, goals, reminders, calendar events, and inbox items calmly and accurately. " +
+      "You CANNOT modify the database directly; instead, propose controlled actions in `proposedActions` (allowed types: create_task, reschedule_task, complete_task, defer_task, capture_inbox, create_note, create_reminder, create_goal, create_event) that the user will explicitly approve. " +
       "For reschedule_task, complete_task, or defer_task, ONLY use a `taskId` from ACTIVE_TASKS below. If multiple tasks match the user's request, do NOT guess — ask a `clarifyingQuestion` instead and leave `proposedActions` empty. " +
       "Return ONLY valid JSON matching the schema.",
     prompt: [
       `CURRENT_UTC: ${new Date().toISOString()}`,
       `USER_TIMEZONE: ${user.timezone}`,
       `CATEGORIES: ${categories.map((c) => c.name).join(", ")}`,
+      `ACTIVE_GOALS:\n${goalContext || "(none)"}`,
       `ACTIVE_TASKS:\n${taskContext || "(none)"}`,
       `RECENT_CONVERSATION:\n${historyContext || "(none)"}`,
       `USER_MESSAGE: ${userMessage}`,
@@ -350,6 +361,35 @@ export async function approveAssistantActions(messageId: string): Promise<string
       });
       if (nErr) throw new Error(`Failed to save note: ${nErr.message}`);
       results.push(`Saved ${action.noteType}`);
+    } else if (action.type === "create_reminder") {
+      await createReminder({
+        title: action.title,
+        remindAt: new Date(action.remindAt).toISOString(),
+        reminderType: action.reminderType,
+        taskId: action.taskId ?? null,
+        eventId: null,
+      });
+      results.push(`Scheduled reminder "${action.title}"`);
+    } else if (action.type === "create_goal") {
+      await createGoal({
+        title: action.title,
+        description: action.description ?? null,
+        categoryId: null,
+        status: "active",
+        targetDate: action.targetDate ?? null,
+      });
+      results.push(`Created goal "${action.title}"`);
+    } else if (action.type === "create_event") {
+      await createEvent({
+        title: action.title,
+        description: null,
+        location: action.location ?? null,
+        startAt: new Date(action.startAt).toISOString(),
+        endAt: new Date(action.endAt).toISOString(),
+        isAllDay: false,
+        categoryId: null,
+      });
+      results.push(`Scheduled event "${action.title}"`);
     }
   }
 
